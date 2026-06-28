@@ -1,0 +1,207 @@
+import { useState } from "react";
+import { Gauge, ImageUp, SlidersHorizontal, Sparkles, Wand2, Zap } from "lucide-react";
+
+import api from "../api/client.js";
+import ImagePreview from "../components/ImagePreview.jsx";
+import PaymentCard from "../components/PaymentCard.jsx";
+import StyleSelector from "../components/StyleSelector.jsx";
+import UploadBox from "../components/UploadBox.jsx";
+
+const STYLE_DETAILS = {
+  "Classic Cartoon": {
+    title: "Classic Cartoon",
+    copy: "Bold outlines, brighter colors, and a balanced poster look."
+  },
+  Sketch: {
+    title: "Sketch",
+    copy: "Clean pencil-like lines with a hand-drawn monochrome finish."
+  },
+  "Pencil Color": {
+    title: "Pencil Color",
+    copy: "Soft color strokes with a lighter illustrated texture."
+  }
+};
+
+export default function CartoonifyImage() {
+  const [file, setFile] = useState(null);
+  const [uploaded, setUploaded] = useState(null);
+  const [style, setStyle] = useState("Classic Cartoon");
+  const [settings, setSettings] = useState({
+    edge: 70,
+    vibrance: 80,
+    smoothing: 60
+  });
+  const [creation, setCreation] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const selectedStyle = STYLE_DETAILS[style];
+
+  const cartoonify = async () => {
+    if (!file) return;
+    setLoading(true);
+    setError("");
+    try {
+      let upload = uploaded;
+      if (!upload || upload.originalFileName !== file.name) {
+        const data = new FormData();
+        data.append("image", file);
+        const response = await api.post("/image/upload", data);
+        upload = { ...response.data, originalFileName: file.name };
+        setUploaded(upload);
+      }
+      const response = await api.post("/image/cartoonify", { filename: upload.filename, style });
+      setCreation(response.data);
+    } catch (err) {
+      setError(err.response?.data?.error || "Unable to cartoonify image.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const reset = () => {
+    setFile(null);
+    setUploaded(null);
+    setCreation(null);
+    setError("");
+  };
+
+  const markPaid = () => {
+    setCreation((current) => ({ ...current, downloadUnlocked: true }));
+  };
+
+  return (
+    <div>
+      <div className="mb-5 flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
+        <div>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#6f42e8] shadow-soft">
+              <Sparkles className="h-3.5 w-3.5" />
+              2025 Studio
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#fff4d6] px-3 py-1 text-xs font-bold text-[#7a4d00]">
+              <Zap className="h-3.5 w-3.5" />
+              Fast preview
+            </span>
+          </div>
+          <h1 className="text-3xl font-black">Cartoonify Image</h1>
+          <p className="mt-2 text-toon-muted">Upload a photo, choose a style, tune the look, and export a clean cartoon image.</p>
+        </div>
+        <div className="hidden rounded-xl bg-[linear-gradient(135deg,#fff,#efe8ff)] px-5 py-3 text-sm font-bold text-[#6f42e8] shadow-soft md:block">
+          Razorpay demo flow enabled
+        </div>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[360px_1fr]">
+        <section className="card p-5">
+          <h2 className="flex items-center gap-2 font-black">
+            <ImageUp className="h-4 w-4 text-[#6f42e8]" />
+            1. Upload Image
+          </h2>
+          <div className="mt-4">
+            <UploadBox file={file} onFileChange={setFile} />
+          </div>
+
+          <h2 className="mt-6 flex items-center gap-2 font-black">
+            <Wand2 className="h-4 w-4 text-[#6f42e8]" />
+            2. Choose Style
+          </h2>
+          <div className="mt-4">
+            <StyleSelector selected={style} onChange={setStyle} />
+          </div>
+          <div className="mt-3 rounded-xl border border-[#ebe6f6] bg-[#fbfaff] p-3">
+            <p className="text-sm font-bold">{selectedStyle.title}</p>
+            <p className="mt-1 text-xs text-toon-muted">{selectedStyle.copy}</p>
+          </div>
+
+          <h2 className="mt-6 flex items-center gap-2 font-black">
+            <SlidersHorizontal className="h-4 w-4 text-[#6f42e8]" />
+            3. Adjust Settings
+          </h2>
+          <div className="mt-3 space-y-3 text-sm">
+            <SettingSlider label="Edge Intensity" value={settings.edge} onChange={(edge) => setSettings((current) => ({ ...current, edge }))} />
+            <SettingSlider label="Color Vibrance" value={settings.vibrance} onChange={(vibrance) => setSettings((current) => ({ ...current, vibrance }))} />
+            <SettingSlider label="Smoothing" value={settings.smoothing} onChange={(smoothing) => setSettings((current) => ({ ...current, smoothing }))} />
+          </div>
+
+          {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          <button onClick={cartoonify} disabled={!file || loading} className="gradient-button mt-6 inline-flex w-full items-center justify-center gap-2 disabled:opacity-60">
+            {loading ? (
+              <>
+                <Gauge className="h-4 w-4 animate-pulse" />
+                Processing...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />
+                Cartoonize Image
+              </>
+            )}
+          </button>
+        </section>
+
+        <section className="card p-5">
+          <ImagePreview originalUrl={creation?.originalUrl} cartoonUrl={creation?.cartoonUrl} onReset={reset} />
+        </section>
+      </div>
+
+      <PaymentCard creation={creation} onPaymentSuccess={markPaid} />
+      <ExploreMore />
+    </div>
+  );
+}
+
+function SettingSlider({ label, value, onChange }) {
+  return (
+    <div>
+      <label className="flex items-center justify-between">
+        <span>{label}</span>
+        <span className="rounded-full bg-[#f1ecff] px-2 py-0.5 text-xs font-bold text-[#6f42e8]">{value}%</span>
+      </label>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="mt-2 w-full accent-[#6f42e8]"
+      />
+    </div>
+  );
+}
+
+function ExploreMore() {
+  const styles = [
+    ["Classic Cartoon", "Bold outlines and vibrant colors."],
+    ["Sketch", "Pencil sketch effect with realistic lines."],
+    ["Pencil Color", "Soft pencil strokes with light colors."]
+  ];
+
+  return (
+    <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
+      <section className="card p-5">
+        <h3 className="font-black">Explore More Styles</h3>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          {styles.map(([title, copy]) => (
+            <div key={title} className="rounded-xl border border-[#ebe6f6] bg-white p-4">
+              <div className="h-24 rounded-xl bg-gradient-to-br from-[#ffe3a3] via-[#f7f0ff] to-[#b89bff]" />
+              <p className="mt-3 font-bold">{title}</p>
+              <p className="mt-1 text-xs text-toon-muted">{copy}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="card p-5">
+        <div className="flex justify-between">
+          <h3 className="font-black">Recent Creations</h3>
+          <span className="text-sm font-bold text-[#6f42e8]">View All</span>
+        </div>
+        <div className="mt-4 grid grid-cols-4 gap-3">
+          {[1, 2, 3, 4].map((item) => (
+            <div key={item} className="aspect-square rounded-xl bg-gradient-to-br from-[#ffe3a3] via-[#f7f0ff] to-[#b89bff]" />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
