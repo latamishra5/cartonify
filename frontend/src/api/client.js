@@ -1,22 +1,9 @@
-import axios from "axios";
+import { getFilePreviewUrl } from "./appwrite.js";
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
-
-const api = axios.create({
-  baseURL: `${API_BASE_URL}/api`
-});
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("toonify_token");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+export const assetUrl = (pathOrFileId) => {
+  if (!pathOrFileId) return "";
+  if (pathOrFileId.startsWith("http") || pathOrFileId.startsWith("/")) {
+    return pathOrFileId;
   }
-  return config;
-});
-
-export const assetUrl = (path) => {
-  if (!path) return "";
-  return path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+  return getFilePreviewUrl(pathOrFileId);
 };
-
-export default api;

@@ -1,7 +1,8 @@
 import { Download, Lock, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 
-import api, { assetUrl } from "../api/client.js";
+import { executeFunction, getFileDownloadUrl } from "../api/appwrite.js";
+import { assetUrl } from "../api/client.js";
 
 export default function PaymentCard({ creation, onPaymentSuccess }) {
   const [loading, setLoading] = useState(false);
@@ -12,17 +13,20 @@ export default function PaymentCard({ creation, onPaymentSuccess }) {
     setLoading(true);
     setError("");
     try {
-      const order = await api.post("/payment/create-order", { amount: 2000, creationId: creation.creationId });
-      const verify = await api.post("/payment/verify", {
-        orderId: order.data.orderId,
+      const order = await executeFunction("create-order", {
+        amount: 2000,
+        creationId: creation.creationId
+      });
+      const verify = await executeFunction("verify-payment", {
+        orderId: order.orderId,
         creationId: creation.creationId,
         amount: 2000,
         razorpayPaymentId: "pay_demo_success",
         razorpaySignature: "demo_signature"
       });
-      onPaymentSuccess?.(verify.data);
+      onPaymentSuccess?.(verify);
     } catch (err) {
-      setError(err.response?.data?.error || "Payment failed. Try again.");
+      setError(err.message || "Payment failed. Try again.");
     } finally {
       setLoading(false);
     }
@@ -48,7 +52,11 @@ export default function PaymentCard({ creation, onPaymentSuccess }) {
         </div>
         <div>
           {creation.downloadUnlocked ? (
-            <a href={assetUrl(creation.cartoonUrl)} download className="gradient-button flex justify-center">
+            <a
+              href={creation.downloadUrl || getFileDownloadUrl(creation.outputFileId) || assetUrl(creation.cartoonUrl)}
+              download
+              className="gradient-button flex justify-center"
+            >
               <Download className="mr-2 h-4 w-4" />
               Download Final Image
             </a>

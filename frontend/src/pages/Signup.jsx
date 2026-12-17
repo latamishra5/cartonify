@@ -18,7 +18,7 @@ export default function Signup() {
       await signup(form);
       navigate("/");
     } catch (err) {
-      setError(err.response?.data?.error || "Signup failed.");
+      setError(err.message || err.response?.data?.error || "Signup failed.");
     } finally {
       setLoading(false);
     }

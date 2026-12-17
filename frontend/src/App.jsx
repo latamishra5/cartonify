@@ -13,7 +13,14 @@ import Transactions from "./pages/Transactions.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 
 function ProtectedRoute({ children }) {
-  const { user } = useAuth();
+  const { user, loadingProfile } = useAuth();
+  if (loadingProfile) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#f7f5fb] text-sm font-bold text-[#6f42e8]">
+        Loading Toonify...
+      </div>
+    );
+  }
   if (!user) return <Navigate to="/login" replace />;
   return children;
 }

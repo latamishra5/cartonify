@@ -1,19 +1,42 @@
 import { useEffect, useState } from "react";
 
-import api from "../api/client.js";
+import { APPWRITE_CONFIG, databases, Query } from "../api/appwrite.js";
+import { useAuth } from "../context/AuthContext.jsx";
 
 export default function Transactions() {
+  const { user } = useAuth();
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    api.get("/payment/transactions").then((response) => setTransactions(response.data.transactions)).finally(() => setLoading(false));
-  }, []);
+    if (!user?.id) return;
+    databases
+      .listDocuments(APPWRITE_CONFIG.databaseId, APPWRITE_CONFIG.transactionsCollectionId, [
+        Query.equal("userId", user.id),
+        Query.orderDesc("$createdAt")
+      ])
+      .then((response) => {
+        setTransactions(
+          response.documents.map((doc) => ({
+            transactionId: doc.transactionId,
+            orderId: doc.orderId,
+            amount: doc.amount,
+            status: doc.status,
+            downloadAccess: Boolean(doc.downloadAccess),
+            date: new Date(doc.$createdAt).toLocaleString()
+          }))
+        );
+      })
+      .catch((err) => setError(err.message || "Unable to load transactions."))
+      .finally(() => setLoading(false));
+  }, [user?.id]);
 
   return (
     <div>
       <h1 className="text-3xl font-black">Transactions</h1>
       <p className="mt-2 text-toon-muted">Payment history and download access status.</p>
+      {error && <div className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</div>}
       <div className="card mt-6 overflow-hidden">
         {loading ? (
           <div className="p-6">Loading transactions...</div>

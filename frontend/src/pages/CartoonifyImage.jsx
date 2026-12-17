@@ -1,7 +1,17 @@
 import { useState } from "react";
 import { Gauge, ImageUp, SlidersHorizontal, Sparkles, Wand2, Zap } from "lucide-react";
 
-import api from "../api/client.js";
+import {
+  APPWRITE_CONFIG,
+  executeFunction,
+  getFileDownloadUrl,
+  getFilePreviewUrl,
+  ID,
+  Permission,
+  Role,
+  storage
+} from "../api/appwrite.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import ImagePreview from "../components/ImagePreview.jsx";
 import PaymentCard from "../components/PaymentCard.jsx";
 import StyleSelector from "../components/StyleSelector.jsx";
@@ -23,6 +33,7 @@ const STYLE_DETAILS = {
 };
 
 export default function CartoonifyImage() {
+  const { user } = useAuth();
   const [file, setFile] = useState(null);
   const [uploaded, setUploaded] = useState(null);
   const [style, setStyle] = useState("Classic Cartoon");
@@ -44,16 +55,34 @@ export default function CartoonifyImage() {
     try {
       let upload = uploaded;
       if (!upload || upload.originalFileName !== file.name) {
-        const data = new FormData();
-        data.append("image", file);
-        const response = await api.post("/image/upload", data);
-        upload = { ...response.data, originalFileName: file.name };
+        const storedFile = await storage.createFile(
+          APPWRITE_CONFIG.bucketId,
+          ID.unique(),
+          file,
+          [Permission.read(Role.user(user.id))]
+        );
+        upload = { fileId: storedFile.$id, originalFileName: file.name };
         setUploaded(upload);
       }
-      const response = await api.post("/image/cartoonify", { filename: upload.filename, style });
-      setCreation(response.data);
+
+      const result = await executeFunction("cartoonify", {
+        originalFileId: upload.fileId,
+        style,
+        settings
+      });
+
+      setCreation({
+        creationId: result.creationId,
+        style: result.style,
+        originalFileId: result.originalFileId,
+        outputFileId: result.outputFileId,
+        originalUrl: getFilePreviewUrl(result.originalFileId),
+        cartoonUrl: getFilePreviewUrl(result.outputFileId),
+        downloadUrl: getFileDownloadUrl(result.outputFileId),
+        downloadUnlocked: Boolean(result.downloadUnlocked)
+      });
     } catch (err) {
-      setError(err.response?.data?.error || "Unable to cartoonify image.");
+      setError(err.message || "Unable to cartoonify image.");
     } finally {
       setLoading(false);
     }
