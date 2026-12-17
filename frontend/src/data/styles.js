@@ -11,12 +11,15 @@ import {
   Zap
 } from "lucide-react";
 
+export const ORIGINAL_SAMPLE_URL = "/samples/original.jpg";
+
 export const TOONIFY_STYLES = [
   {
     value: "Classic Cartoon",
     title: "Classic Cartoon",
     category: "Cartoon & Anime",
     copy: "Bold outlines, brighter colors, and a balanced poster look.",
+    sampleUrl: "/samples/classic-cartoon.jpg",
     icon: Palette
   },
   {
@@ -24,6 +27,7 @@ export const TOONIFY_STYLES = [
     title: "Anime Cel",
     category: "Cartoon & Anime",
     copy: "Crisp cel-shaded color bands with vibrant anime contrast.",
+    sampleUrl: "/samples/anime-cel.jpg",
     icon: Sparkles
   },
   {
@@ -31,6 +35,7 @@ export const TOONIFY_STYLES = [
     title: "Comic Pop",
     category: "Cartoon & Anime",
     copy: "High-contrast comic ink outlines with subtle halftone dots.",
+    sampleUrl: "/samples/comic-pop.jpg",
     icon: Zap
   },
   {
@@ -38,6 +43,7 @@ export const TOONIFY_STYLES = [
     title: "Sketch",
     category: "Sketch & Ink",
     copy: "Clean pencil-like lines with a hand-drawn monochrome finish.",
+    sampleUrl: "/samples/sketch.jpg",
     icon: Pencil
   },
   {
@@ -45,6 +51,7 @@ export const TOONIFY_STYLES = [
     title: "Pencil Color",
     category: "Sketch & Ink",
     copy: "Soft color strokes with a lighter illustrated texture.",
+    sampleUrl: "/samples/pencil-color.jpg",
     icon: Wand2
   },
   {
@@ -52,6 +59,7 @@ export const TOONIFY_STYLES = [
     title: "Vintage Sepia",
     category: "Sketch & Ink",
     copy: "Warm retro sepia tones blended with fine ink edges.",
+    sampleUrl: "/samples/vintage-sepia.jpg",
     icon: Camera
   },
   {
@@ -59,6 +67,7 @@ export const TOONIFY_STYLES = [
     title: "Watercolor",
     category: "Painting & Retro",
     copy: "Soft pastel edges with a smooth watercolor wash.",
+    sampleUrl: "/samples/watercolor.jpg",
     icon: Droplets
   },
   {
@@ -66,6 +75,7 @@ export const TOONIFY_STYLES = [
     title: "Oil Painting",
     category: "Painting & Retro",
     copy: "Rich textured brush strokes with smooth color blending.",
+    sampleUrl: "/samples/oil-painting.jpg",
     icon: Brush
   },
   {
@@ -73,6 +83,7 @@ export const TOONIFY_STYLES = [
     title: "Pixel Art",
     category: "Painting & Retro",
     copy: "Retro 8-bit blocky pixel grid with crisp quantized colors.",
+    sampleUrl: "/samples/pixel-art.jpg",
     icon: Grid3X3
   },
   {
@@ -80,6 +91,7 @@ export const TOONIFY_STYLES = [
     title: "Neon Glow",
     category: "Painting & Retro",
     copy: "Dark cyberpunk backdrop with glowing neon edge outlines.",
+    sampleUrl: "/samples/neon-glow.jpg",
     icon: MoonStar
   }
 ];

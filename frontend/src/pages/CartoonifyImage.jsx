@@ -17,7 +17,7 @@ import PaymentCard from "../components/PaymentCard.jsx";
 import StyleSelector from "../components/StyleSelector.jsx";
 import UploadBox from "../components/UploadBox.jsx";
 
-import { STYLE_MAP, TOONIFY_STYLES } from "../data/styles.js";
+import { ORIGINAL_SAMPLE_URL, STYLE_MAP, TOONIFY_STYLES } from "../data/styles.js";
 
 export default function CartoonifyImage() {
   const { user } = useAuth();
@@ -155,9 +155,16 @@ export default function CartoonifyImage() {
           <div className="mt-4">
             <StyleSelector selected={style} onChange={setStyle} />
           </div>
-          <div className="mt-3 rounded-xl border border-[#ebe6f6] bg-[#fbfaff] p-3">
-            <p className="text-sm font-bold">{selectedStyle.title}</p>
-            <p className="mt-1 text-xs text-toon-muted">{selectedStyle.copy}</p>
+          <div className="mt-3 flex items-center gap-3 rounded-xl border border-[#ebe6f6] bg-[#fbfaff] p-3">
+            <img
+              src={selectedStyle.sampleUrl}
+              alt={selectedStyle.title}
+              className="h-12 w-12 shrink-0 rounded-lg object-cover"
+            />
+            <div>
+              <p className="text-sm font-bold">{selectedStyle.title}</p>
+              <p className="mt-0.5 text-xs text-toon-muted">{selectedStyle.copy}</p>
+            </div>
           </div>
 
           <h2 className="mt-6 flex items-center gap-2 font-black">
@@ -192,7 +199,7 @@ export default function CartoonifyImage() {
       </div>
 
       <PaymentCard creation={creation} onPaymentSuccess={markPaid} />
-      <ExploreMore />
+      <ExploreMore selectedStyle={style} onSelectStyle={setStyle} />
     </div>
   );
 }
@@ -216,34 +223,45 @@ function SettingSlider({ label, value, onChange }) {
   );
 }
 
-function ExploreMore() {
-  const styles = TOONIFY_STYLES.slice(0, 6);
-
+function ExploreMore({ selectedStyle, onSelectStyle }) {
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
-      <section className="card p-5">
-        <h3 className="font-black">Explore More Styles</h3>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          {styles.map((item) => (
-            <div key={item.value} className="rounded-xl border border-[#ebe6f6] bg-white p-4">
-              <div className="h-20 rounded-xl bg-gradient-to-br from-[#ffe3a3] via-[#f7f0ff] to-[#b89bff]" />
-              <p className="mt-3 font-bold">{item.title}</p>
-              <p className="mt-1 text-xs text-toon-muted">{item.copy}</p>
-            </div>
-          ))}
+    <section className="card mt-6 p-5">
+      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+        <div>
+          <h3 className="font-black">Style Gallery — See What Each Filter Looks Like</h3>
+          <p className="text-xs text-toon-muted">Click any style below to select it. All previews are generated from the same sample photo.</p>
         </div>
-      </section>
-      <section className="card p-5">
-        <div className="flex justify-between">
-          <h3 className="font-black">Recent Creations</h3>
-          <span className="text-sm font-bold text-[#6f42e8]">View All</span>
+        <div className="flex items-center gap-2 rounded-xl border border-[#ebe6f6] bg-[#fbfaff] px-3 py-1.5">
+          <img src={ORIGINAL_SAMPLE_URL} alt="Original sample" className="h-8 w-8 rounded-lg object-cover" />
+          <span className="text-xs font-bold text-toon-muted">Original Photo</span>
         </div>
-        <div className="mt-4 grid grid-cols-4 gap-3">
-          {[1, 2, 3, 4].map((item) => (
-            <div key={item} className="aspect-square rounded-xl bg-gradient-to-br from-[#ffe3a3] via-[#f7f0ff] to-[#b89bff]" />
-          ))}
-        </div>
-      </section>
-    </div>
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        {TOONIFY_STYLES.map((item) => {
+          const active = selectedStyle === item.value;
+          return (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => onSelectStyle(item.value)}
+              className={`rounded-xl border p-3 text-left transition ${
+                active
+                  ? "border-[#6f42e8] bg-[#f7f2ff] shadow-md shadow-purple-100"
+                  : "border-[#ebe6f6] bg-white hover:border-[#b9a7f5]"
+              }`}
+            >
+              <img
+                src={item.sampleUrl}
+                alt={item.title}
+                className="aspect-square w-full rounded-xl object-cover"
+                loading="lazy"
+              />
+              <p className="mt-2.5 text-sm font-bold">{item.title}</p>
+              <p className="mt-0.5 text-xs text-toon-muted">{item.copy}</p>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
