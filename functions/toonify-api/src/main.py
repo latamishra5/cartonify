@@ -25,6 +25,24 @@ from .payment_service import (
 )
 
 
+def _field(obj, key: str, default=None):
+    """Safely read a field from either an Appwrite dict or a Pydantic model."""
+    if isinstance(obj, dict):
+        if key in obj:
+            return obj[key]
+        data = obj.get("data")
+        return data.get(key, default) if isinstance(data, dict) else default
+    if hasattr(obj, "model_dump"):
+        dumped = obj.model_dump(by_alias=True)
+        if key in dumped:
+            return dumped[key]
+        data = dumped.get("data")
+        if isinstance(data, dict) and key in data:
+            return data[key]
+    attr = key.lstrip("$")
+    return getattr(obj, attr, getattr(obj, key, default))
+
+
 def _parse_body(req) -> dict:
     raw = getattr(req, "body_json", None)
     if isinstance(raw, dict):
@@ -104,7 +122,7 @@ def _handle_cartoonify(context, user_id: str, payload: dict, config: AppwriteCon
         file=InputFile.from_bytes(output_bytes, filename=output_filename, mime_type="image/png"),
         permissions=[],
     )
-    output_file_id = uploaded_output["$id"]
+    output_file_id = _field(uploaded_output, "$id")
 
     uploaded_preview = storage.create_file(
         bucket_id=config.bucket_id,
@@ -112,7 +130,7 @@ def _handle_cartoonify(context, user_id: str, payload: dict, config: AppwriteCon
         file=InputFile.from_bytes(preview_bytes, filename=preview_filename, mime_type="image/png"),
         permissions=user_read_perm,
     )
-    preview_file_id = uploaded_preview["$id"]
+    preview_file_id = _field(uploaded_preview, "$id")
 
     creation_doc = databases.create_document(
         database_id=config.database_id,
@@ -137,7 +155,7 @@ def _handle_cartoonify(context, user_id: str, payload: dict, config: AppwriteCon
     )
 
     return {
-        "creationId": creation_doc["$id"],
+        "creationId": _field(creation_doc, "$id"),
         "style": style,
         "originalFileId": original_file_id,
         "previewFileId": preview_file_id,
@@ -176,10 +194,10 @@ def _handle_verify_payment(user_id: str, payload: dict, config: AppwriteConfig) 
         collection_id=config.creations_collection_id,
         document_id=creation_id,
     )
-    if creation_doc.get("userId") != user_id:
+    if _field(creation_doc, "userId") != user_id:
         return {"error": "You do not own this creation."}, 403
 
-    output_file_id = creation_doc.get("outputFileId")
+    output_file_id = _field(creation_doc, "outputFileId")
     if output_file_id:
         storage.update_file(
             bucket_id=config.bucket_id,
