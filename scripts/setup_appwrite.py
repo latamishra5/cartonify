@@ -72,6 +72,14 @@ def main() -> int:
             size=size,
             required=True,
         )
+    ignore_conflict(
+        databases.create_string_attribute,
+        database_id=DATABASE_ID,
+        collection_id=CREATIONS_COLLECTION_ID,
+        key="previewFileId",
+        size=64,
+        required=False,
+    )
     for key, default in [("edgeIntensity", 70), ("colorVibrance", 80), ("smoothing", 60)]:
         ignore_conflict(
             databases.create_integer_attribute,

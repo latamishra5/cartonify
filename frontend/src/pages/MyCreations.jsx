@@ -25,15 +25,20 @@ export default function MyCreations() {
       ])
       .then((response) => {
         setCreations(
-          response.documents.map((doc) => ({
-            id: doc.$id,
-            originalUrl: getFilePreviewUrl(doc.originalFileId),
-            cartoonUrl: getFilePreviewUrl(doc.outputFileId),
-            downloadUrl: getFileDownloadUrl(doc.outputFileId),
-            style: doc.style,
-            date: new Date(doc.$createdAt).toLocaleString(),
-            downloadUnlocked: Boolean(doc.downloadUnlocked)
-          }))
+          response.documents.map((doc) => {
+            const displayFileId = doc.downloadUnlocked
+              ? doc.outputFileId
+              : doc.previewFileId || doc.outputFileId;
+            return {
+              id: doc.$id,
+              originalUrl: getFilePreviewUrl(doc.originalFileId),
+              cartoonUrl: getFilePreviewUrl(displayFileId),
+              downloadUrl: getFileDownloadUrl(doc.outputFileId),
+              style: doc.style,
+              date: new Date(doc.$createdAt).toLocaleString(),
+              downloadUnlocked: Boolean(doc.downloadUnlocked)
+            };
+          })
         );
       })
       .catch((err) => setError(err.message || "Unable to load creations."))

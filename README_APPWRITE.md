@@ -40,7 +40,7 @@ This creates:
 1. In Appwrite Console, go to **Functions -> Create function**:
    - **Name**: `Toonify API`
    - **Function ID**: `toonify-api`
-   - **Runtime**: `Python 3.12`
+   - **Runtime**: `Python (ML) 3.11` (`python-ml-3.11`, glibc-based so `opencv-python-headless` installs from prebuilt wheels)
    - **Root directory**: `functions/toonify-api` (if connecting GitHub) or upload `functions/toonify-api`
    - **Entrypoint**: `src/main.py`
    - **Build commands**: `pip install -r requirements.txt`

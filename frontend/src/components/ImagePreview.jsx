@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Download, Image as ImageIcon, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowLeftRight, Image as ImageIcon, Lock, RotateCcw, Sparkles } from "lucide-react";
 
 import { assetUrl } from "../api/client.js";
 
@@ -42,10 +42,10 @@ export default function ImagePreview({ originalUrl, cartoonUrl, onReset }) {
             <RotateCcw className="mr-2 inline h-4 w-4" />
             Reset
           </button>
-          <a href={assetUrl(cartoonUrl)} download className="gradient-button inline-flex items-center justify-center">
-            <Download className="mr-2 h-4 w-4" />
-            Download Preview
-          </a>
+          <span className="inline-flex items-center rounded-xl bg-[#f1ecff] px-4 py-3 text-xs font-bold text-[#6f42e8]">
+            <Lock className="mr-2 h-3.5 w-3.5" />
+            HD unlocked after payment
+          </span>
         </div>
       </div>
     </div>

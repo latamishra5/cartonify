@@ -13,7 +13,11 @@ from appwrite.role import Role
 from PIL import Image
 
 from .appwrite_client import AppwriteConfig, build_services
-from .image_processing import EffectSettings, apply_cartoon_effect
+from .image_processing import (
+    EffectSettings,
+    apply_cartoon_effect,
+    create_watermarked_preview,
+)
 from .payment_service import (
     create_payment_order,
     generate_transaction_id,
@@ -84,16 +88,31 @@ def _handle_cartoonify(context, user_id: str, payload: dict, config: AppwriteCon
     cartoon_img.save(output_buffer, format="PNG")
     output_bytes = output_buffer.getvalue()
 
+    preview_img = create_watermarked_preview(cartoon_img)
+    preview_buffer = io.BytesIO()
+    preview_img.save(preview_buffer, format="PNG")
+    preview_bytes = preview_buffer.getvalue()
+
     output_filename = f"toonify-{uuid.uuid4().hex}.png"
+    preview_filename = f"toonify-preview-{uuid.uuid4().hex}.png"
     user_read_perm = [Permission.read(Role.user(user_id))]
 
+    # Full-resolution output stays locked (no client read permission) until payment succeeds.
     uploaded_output = storage.create_file(
         bucket_id=config.bucket_id,
         file_id=ID.unique(),
         file=InputFile.from_bytes(output_bytes, filename=output_filename, mime_type="image/png"),
-        permissions=user_read_perm,
+        permissions=[],
     )
     output_file_id = uploaded_output["$id"]
+
+    uploaded_preview = storage.create_file(
+        bucket_id=config.bucket_id,
+        file_id=ID.unique(),
+        file=InputFile.from_bytes(preview_bytes, filename=preview_filename, mime_type="image/png"),
+        permissions=user_read_perm,
+    )
+    preview_file_id = uploaded_preview["$id"]
 
     creation_doc = databases.create_document(
         database_id=config.database_id,
@@ -103,6 +122,7 @@ def _handle_cartoonify(context, user_id: str, payload: dict, config: AppwriteCon
             "userId": user_id,
             "originalFileId": original_file_id,
             "outputFileId": output_file_id,
+            "previewFileId": preview_file_id,
             "style": style,
             "edgeIntensity": settings.edge,
             "colorVibrance": settings.vibrance,
@@ -120,7 +140,8 @@ def _handle_cartoonify(context, user_id: str, payload: dict, config: AppwriteCon
         "creationId": creation_doc["$id"],
         "style": style,
         "originalFileId": original_file_id,
-        "outputFileId": output_file_id,
+        "previewFileId": preview_file_id,
+        "outputFileId": preview_file_id,
         "downloadUnlocked": False,
     }, 200
 
@@ -148,7 +169,7 @@ def _handle_verify_payment(user_id: str, payload: dict, config: AppwriteConfig) 
     if not verify_payment_signature(order_id, payment_id, signature):
         return {"error": "Invalid payment signature."}, 400
 
-    databases, _ = build_services(config)
+    databases, storage = build_services(config)
 
     creation_doc = databases.get_document(
         database_id=config.database_id,
@@ -157,6 +178,14 @@ def _handle_verify_payment(user_id: str, payload: dict, config: AppwriteConfig) 
     )
     if creation_doc.get("userId") != user_id:
         return {"error": "You do not own this creation."}, 403
+
+    output_file_id = creation_doc.get("outputFileId")
+    if output_file_id:
+        storage.update_file(
+            bucket_id=config.bucket_id,
+            file_id=output_file_id,
+            permissions=[Permission.read(Role.user(user_id))],
+        )
 
     transaction_id = generate_transaction_id()
 
@@ -187,6 +216,7 @@ def _handle_verify_payment(user_id: str, payload: dict, config: AppwriteConfig) 
         "status": "success",
         "transactionId": transaction_id,
         "downloadAccess": True,
+        "outputFileId": output_file_id,
     }, 200
 
 

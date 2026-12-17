@@ -17,20 +17,7 @@ import PaymentCard from "../components/PaymentCard.jsx";
 import StyleSelector from "../components/StyleSelector.jsx";
 import UploadBox from "../components/UploadBox.jsx";
 
-const STYLE_DETAILS = {
-  "Classic Cartoon": {
-    title: "Classic Cartoon",
-    copy: "Bold outlines, brighter colors, and a balanced poster look."
-  },
-  Sketch: {
-    title: "Sketch",
-    copy: "Clean pencil-like lines with a hand-drawn monochrome finish."
-  },
-  "Pencil Color": {
-    title: "Pencil Color",
-    copy: "Soft color strokes with a lighter illustrated texture."
-  }
-};
+import { STYLE_MAP, TOONIFY_STYLES } from "../data/styles.js";
 
 export default function CartoonifyImage() {
   const { user } = useAuth();
@@ -46,7 +33,27 @@ export default function CartoonifyImage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const selectedStyle = STYLE_DETAILS[style];
+  const selectedStyle = STYLE_MAP[style] || TOONIFY_STYLES[0];
+
+  const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+  const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+  const handleFileChange = (nextFile) => {
+    setError("");
+    if (!nextFile) {
+      setFile(null);
+      return;
+    }
+    if (!ALLOWED_MIME_TYPES.has(nextFile.type)) {
+      setError("Only JPG, PNG, and WEBP images are allowed.");
+      return;
+    }
+    if (nextFile.size > MAX_FILE_BYTES) {
+      setError("Image size must be 10 MB or less.");
+      return;
+    }
+    setFile(nextFile);
+  };
 
   const cartoonify = async () => {
     if (!file) return;
@@ -95,8 +102,18 @@ export default function CartoonifyImage() {
     setError("");
   };
 
-  const markPaid = () => {
-    setCreation((current) => ({ ...current, downloadUnlocked: true }));
+  const markPaid = (paymentResult) => {
+    setCreation((current) => {
+      if (!current) return current;
+      const unlockedFileId = paymentResult?.outputFileId || current.outputFileId;
+      return {
+        ...current,
+        outputFileId: unlockedFileId,
+        cartoonUrl: getFilePreviewUrl(unlockedFileId),
+        downloadUrl: getFileDownloadUrl(unlockedFileId),
+        downloadUnlocked: true
+      };
+    });
   };
 
   return (
@@ -128,7 +145,7 @@ export default function CartoonifyImage() {
             1. Upload Image
           </h2>
           <div className="mt-4">
-            <UploadBox file={file} onFileChange={setFile} />
+            <UploadBox file={file} onFileChange={handleFileChange} />
           </div>
 
           <h2 className="mt-6 flex items-center gap-2 font-black">
@@ -200,22 +217,18 @@ function SettingSlider({ label, value, onChange }) {
 }
 
 function ExploreMore() {
-  const styles = [
-    ["Classic Cartoon", "Bold outlines and vibrant colors."],
-    ["Sketch", "Pencil sketch effect with realistic lines."],
-    ["Pencil Color", "Soft pencil strokes with light colors."]
-  ];
+  const styles = TOONIFY_STYLES.slice(0, 6);
 
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_.9fr]">
       <section className="card p-5">
         <h3 className="font-black">Explore More Styles</h3>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          {styles.map(([title, copy]) => (
-            <div key={title} className="rounded-xl border border-[#ebe6f6] bg-white p-4">
-              <div className="h-24 rounded-xl bg-gradient-to-br from-[#ffe3a3] via-[#f7f0ff] to-[#b89bff]" />
-              <p className="mt-3 font-bold">{title}</p>
-              <p className="mt-1 text-xs text-toon-muted">{copy}</p>
+          {styles.map((item) => (
+            <div key={item.value} className="rounded-xl border border-[#ebe6f6] bg-white p-4">
+              <div className="h-20 rounded-xl bg-gradient-to-br from-[#ffe3a3] via-[#f7f0ff] to-[#b89bff]" />
+              <p className="mt-3 font-bold">{item.title}</p>
+              <p className="mt-1 text-xs text-toon-muted">{item.copy}</p>
             </div>
           ))}
         </div>

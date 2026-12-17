@@ -1,15 +1,9 @@
-import { Palette, Pencil, Wand2 } from "lucide-react";
-
-const styles = [
-  { value: "Classic Cartoon", title: "Classic Cartoon", icon: Palette },
-  { value: "Sketch", title: "Sketch", icon: Pencil },
-  { value: "Pencil Color", title: "Pencil Color", icon: Wand2 }
-];
+import { TOONIFY_STYLES } from "../data/styles.js";
 
 export default function StyleSelector({ selected, onChange }) {
   return (
-    <div className="grid grid-cols-3 gap-3">
-      {styles.map((style) => {
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2">
+      {TOONIFY_STYLES.map((style) => {
         const Icon = style.icon;
         const active = selected === style.value;
         return (
@@ -17,12 +11,17 @@ export default function StyleSelector({ selected, onChange }) {
             key={style.value}
             type="button"
             onClick={() => onChange(style.value)}
-            className={`rounded-xl border p-4 text-center transition ${
-              active ? "border-[#6f42e8] bg-[#f7f2ff] shadow-lg shadow-purple-100" : "border-[#ebe6f6] bg-white hover:border-[#b9a7f5]"
+            className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition ${
+              active
+                ? "border-[#6f42e8] bg-[#f7f2ff] shadow-md shadow-purple-100"
+                : "border-[#ebe6f6] bg-white hover:border-[#b9a7f5]"
             }`}
           >
-            <Icon className={`mx-auto h-7 w-7 ${active ? "text-[#6f42e8]" : "text-[#24133f]"}`} />
-            <span className="mt-2 block text-xs font-bold">{style.title}</span>
+            <Icon className={`h-5 w-5 shrink-0 ${active ? "text-[#6f42e8]" : "text-[#24133f]"}`} />
+            <div className="min-w-0">
+              <span className="block truncate text-xs font-bold">{style.title}</span>
+              <span className="block truncate text-[10px] text-toon-muted">{style.category}</span>
+            </div>
           </button>
         );
       })}
